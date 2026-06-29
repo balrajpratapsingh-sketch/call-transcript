@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Call Transcript Bot</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: #0f1117;
+    color: #e8eaf0;
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+  }
+  .header { text-align: center; margin-bottom: 28px; margin-top: 12px; }
+  .logo {
+    width: 60px; height: 60px;
+    background: linear-gradient(135deg, #2AABEE, #1a7fc1);
+    border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px; font-size: 30px;
+  }
+  h1 { font-size: 22px; font-weight: 700; color: #fff; }
+  .subtitle { font-size: 13px; color: #7b8294; margin-top: 5px; }
+  .card {
+    background: #1a1d27; border: 1px solid #2a2d3a;
+    border-radius: 20px; padding: 22px;
+    width: 100%; max-width: 420px; margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 600; color: #7b8294;
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;
+  }
+  .upload-zone {
+    border: 2px dashed #2a2d3a; border-radius: 14px;
+    padding: 30px 20px; text-align: center; cursor: pointer;
+    transition: all 0.2s; position: relative; background: #13151f;
+  }
+  .upload-zone:hover { border-color: #2AABEE; background: #2AABEE08; }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-icon { font-size: 34px; margin-bottom: 10px; }
+  .upload-label { font-size: 15px; font-weight: 500; color: #e8eaf0; margin-bottom: 4px; }
+  .upload-hint { font-size: 12px; color: #7b8294; }
+  .file-info {
+    margin-top: 12px; background: #2AABEE15; border: 1px solid #2AABEE33;
+    border-radius: 10px; padding: 10px 14px; font-size: 13px; color: #2AABEE;
+    display: none; align-items: center; gap: 8px;
+  }
+  .file-info.show { display: flex; }
+  .divider { height: 1px; background: #2a2d3a; margin: 16px 0; }
+  .btn {
+    width: 100%; padding: 15px; border-radius: 14px; border: none;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-primary { background: linear-gradient(135deg, #2AABEE, #1a7fc1); color: white; }
+  .btn-primary:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+  .status {
+    border-radius: 12px; padding: 13px 16px; font-size: 14px;
+    display: none; align-items: center; gap: 10px; margin-top: 12px;
+  }
+  .status.show { display: flex; }
+  .status.loading { background: #2AABEE10; border: 1px solid #2AABEE33; color: #2AABEE; }
+  .status.success { background: #22c55e10; border: 1px solid #22c55e33; color: #22c55e; }
+  .status.error { background: #ef444410; border: 1px solid #ef444433; color: #ef4444; }
+  .spinner {
+    width: 18px; height: 18px; border: 2px solid #2AABEE33;
+    border-top-color: #2AABEE; border-radius: 50%;
+    animation: spin 0.8s linear infinite; flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .transcript-box {
+    background: #13151f; border: 1px solid #2a2d3a; border-radius: 12px;
+    padding: 16px; font-size: 14px; color: #c8cad4; line-height: 1.7;
+    max-height: 220px; overflow-y: auto; display: none;
+    margin-top: 12px; white-space: pre-wrap;
+  }
+  .transcript-box.show { display: block; }
+  .progress-steps { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .step {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-radius: 10px;
+    background: #13151f; border: 1px solid #2a2d3a;
+    font-size: 13px; color: #7b8294; transition: all 0.3s;
+  }
+  .step.active { border-color: #2AABEE44; color: #2AABEE; background: #2AABEE08; }
+  .step.done { border-color: #22c55e44; color: #22c55e; background: #22c55e08; }
+  .step-icon { font-size: 16px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">📞</div>
+  <h1>Call Transcript Bot</h1>
+  <p class="subtitle">Recording upload karo → Text Telegram pe aayega</p>
+</div>
+
+<div class="card">
+  <div class="card-title">Call Recording Upload Karo</div>
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="audioFile" accept="audio/*,.ogg,.mp3,.wav,.m4a,.aac,.opus,.amr" />
+    <div class="upload-icon">🎙️</div>
+    <div class="upload-label">File choose karo</div>
+    <div class="upload-hint">MP3 · OGG · WAV · M4A · AAC · AMR</div>
+  </div>
+  <div class="file-info show" id="fileInfo">
+    <span>📁</span>
+    <span>Samsung M31 → Internal Storage → Call</span>
+  </div>
+  <div class="file-info" id="fileSelected" style="display:none">
+    <span>✅</span>
+    <span id="fileName"></span>
+  </div>
+
+  <div class="divider"></div>
+
+  <button class="btn btn-primary" id="sendBtn" disabled onclick="startProcess()">
+    🚀 Transcript Banao & Telegram Pe Bhejo
+  </button>
+
+  <div class="progress-steps" id="progressSteps" style="display:none">
+    <div class="step" id="step1"><span class="step-icon">⬆️</span> Audio upload ho rahi hai...</div>
+    <div class="step" id="step2"><span class="step-icon">🤖</span> AI transcript bana raha hai...</div>
+    <div class="step" id="step3"><span class="step-icon">🌐</span> Language detect ho rahi hai...</div>
+    <div class="step" id="step4"><span class="step-icon">📤</span> Telegram pe bhej raha hai...</div>
+  </div>
+
+  <div class="status error" id="statusError">
+    <span>❌</span><span id="errorText"></span>
+  </div>
+
+  <div class="transcript-box" id="transcriptBox"></div>
+</div>
+
+<script>
+const ASSEMBLY_KEY = 'c5a80c7f8f7a46c0b68c95e7b7b0504a';
+const BOT_TOKEN = '8809374246:AAE1MxxP0Lku4osQ5UuxBztUi1QDHMDlt8c';
+const CHAT_ID = '679448657';
+
+let selectedFile = null;
+
+document.getElementById('audioFile').addEventListener('change', (e) => {
+  if (e.target.files[0]) {
+    selectedFile = e.target.files[0];
+    document.getElementById('fileName').textContent = selectedFile.name;
+    document.getElementById('fileInfo').style.display = 'none';
+    document.getElementById('fileSelected').style.display = 'flex';
+    document.getElementById('sendBtn').disabled = false;
+  }
+});
+
+function setStep(num, state) {
+  const el = document.getElementById('step' + num);
+  el.className = 'step ' + state;
+}
+
+function showError(msg) {
+  document.getElementById('statusError').classList.add('show');
+  document.getElementById('errorText').textContent = msg;
+  document.getElementById('sendBtn').disabled = false;
+}
+
+async function startProcess() {
+  if (!selectedFile) return;
+  document.getElementById('sendBtn').disabled = true;
+  document.getElementById('statusError').classList.remove('show');
+  document.getElementById('transcriptBox').classList.remove('show');
+  document.getElementById('progressSteps').style.display = 'flex';
+
+  setStep(1, 'active'); setStep(2, ''); setStep(3, ''); setStep(4, '');
+
+  try {
+    // Step 1: Upload audio to AssemblyAI
+    const uploadRes = await fetch('https://api.assemblyai.com/v2/upload', {
+      method: 'POST',
+      headers: { 'authorization': ASSEMBLY_KEY },
+      body: selectedFile
+    });
+    if (!uploadRes.ok) throw new Error('Upload failed: ' + uploadRes.status);
+    const { upload_url } = await uploadRes.json();
+    setStep(1, 'done'); setStep(2, 'active');
+
+    // Step 2: Request transcription with language detection
+    const transcriptRes = await fetch('https://api.assemblyai.com/v2/transcript', {
+      method: 'POST',
+      headers: { 'authorization': ASSEMBLY_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        audio_url: upload_url,
+        language_detection: true
+      })
+    });
+    if (!transcriptRes.ok) throw new Error('Transcript request failed');
+    const { id } = await transcriptRes.json();
+
+    // Step 3: Poll for result
+    let transcript = null;
+    let detectedLang = '';
+    for (let i = 0; i < 60; i++) {
+      await new Promise(r => setTimeout(r, 3000));
+      const pollRes = await fetch(`https://api.assemblyai.com/v2/transcript/${id}`, {
+        headers: { 'authorization': ASSEMBLY_KEY }
+      });
+      const pollData = await pollRes.json();
+      if (pollData.status === 'completed') {
+        transcript = pollData.text;
+        detectedLang = pollData.language_code || 'unknown';
+        break;
+      } else if (pollData.status === 'error') {
+        throw new Error('Transcription error: ' + pollData.error);
+      }
+    }
+    if (!transcript) throw new Error('Timeout — dobara try karo');
+
+    setStep(2, 'done'); setStep(3, 'active');
+
+    // Language name
+    const langNames = {
+      'hi': 'Hindi 🇮🇳', 'en': 'English 🇬🇧', 'ur': 'Urdu 🇵🇰',
+      'pa': 'Punjabi', 'mr': 'Marathi', 'gu': 'Gujarati',
+      'ta': 'Tamil', 'te': 'Telugu', 'kn': 'Kannada', 'ml': 'Malayalam'
+    };
+    const langDisplay = langNames[detectedLang] || detectedLang.toUpperCase();
+    setStep(3, 'done'); setStep(4, 'active');
+
+    // Step 4: Send to Telegram
+    const now = new Date().toLocaleString('hi-IN');
+    const message = `📞 *Call Transcript*\n\n🗣️ Language: ${langDisplay}\n📁 File: ${selectedFile.name}\n🕐 ${now}\n\n━━━━━━━━━━━━━━━\n${transcript}`;
+
+    const tgRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chat_id: CHAT_ID, text: message, parse_mode: 'Markdown' })
+    });
+    const tgData = await tgRes.json();
+    if (!tgData.ok) throw new Error('Telegram: ' + tgData.description);
+
+    setStep(4, 'done');
+
+    // Show transcript
+    document.getElementById('transcriptBox').textContent = transcript;
+    document.getElementById('transcriptBox').classList.add('show');
+    document.getElementById('sendBtn').disabled = false;
+    document.getElementById('sendBtn').textContent = '✅ Telegram Pe Pahunch Gaya!';
+
+  } catch (err) {
+    console.error(err);
+    showError(err.message);
+  }
+}
+</script>
+</body>
+</html>
